@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Music Finder</title>
+<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg">
+<meta name="theme-color" content="#202124">
+<style>
+body{margin:0;background:#202124;color:#e8eaed;font-family:system-ui,sans-serif;padding:24px 16px}
+.logo{text-align:center;font-size:34px;font-weight:600;margin:40px 0 24px;letter-spacing:1px}
+.logo span:nth-child(1){color:#8ab4f8}.logo span:nth-child(2){color:#f28b82}.logo span:nth-child(3){color:#fdd663}.logo span:nth-child(4){color:#81c995}
+.bar{display:flex;align-items:center;background:#303134;border-radius:28px;padding:6px 14px;gap:10px}
+.bar input{flex:1;background:none;border:0;color:inherit;font-size:16px;padding:10px 0;outline:none}
+.bar button{background:none;border:0;color:#8ab4f8;font-size:22px;cursor:pointer}
+#st{text-align:center;color:#9aa0a6;margin:18px 0;min-height:22px}
+.card{display:flex;gap:12px;background:#303134;border-radius:16px;padding:12px;margin:12px 0;align-items:center}
+.card img{width:64px;height:64px;border-radius:10px;object-fit:cover;background:#3c4043}
+.card .t{flex:1;min-width:0}.card b{display:block}.card small{color:#9aa0a6}
+.card a{background:#8ab4f8;color:#202124;padding:10px 14px;border-radius:20px;text-decoration:none;font-weight:600;font-size:14px}
+.rec{animation:p 1s infinite}@keyframes p{50%{opacity:.3}}
+</style></head><body>
+<div class="logo"><span>M</span><span>u</span><span>s</span><span>ic</span> 🎵</div>
+<div class="bar"><input id="q" placeholder="اسم آهنگ یا لینک ریلز" enterkeyhint="search">
+<button id="go">🔍</button><button id="mic">🎤</button></div>
+<div id="st"></div><div id="res"></div>
+<script>
+const $=id=>document.getElementById(id),st=$('st');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
+function show(list){$('res').innerHTML=list.map(s=>{
+ const u=`/api/download?title=${encodeURIComponent(s.title)}&artist=${encodeURIComponent(s.artist)}&cover=${encodeURIComponent(s.cover)}&genre=${encodeURIComponent(s.genre)}`;
+ return `<div class="card"><img src="${s.cover}" alt=""><div class="t"><b>${s.title}</b><small>${s.artist}</small></div><a href="${u}" onclick="st.textContent='در حال آماده‌سازی فایل…'">MP3 ⬇</a></div>`}).join('');}
+async function call(p,opt){st.textContent='در حال جستجو…';
+ try{const r=await fetch(p,opt);if(!r.ok)throw new Error((await r.json()).detail||'خطا');
+ const d=await r.json();st.textContent='';show(d)}catch(e){st.textContent=e.message}}
+async function search(){const q=$('q').value.trim();if(q)call('/api/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q})})}
+$('go').onclick=search;$('q').onkeydown=e=>e.key==='Enter'&&search();
+$('mic').onclick=async()=>{
+ try{const s=await navigator.mediaDevices.getUserMedia({audio:true});
+ const rec=new MediaRecorder(s),ch=[];rec.ondataavailable=e=>ch.push(e.data);
+ rec.onstop=()=>{s.getTracks().forEach(t=>t.stop());const b=new Blob(ch,{type:rec.mimeType});
+  const f=new FormData();f.append('file',b,'rec.'+(rec.mimeType.includes('mp4')?'mp4':'webm'));
+  call('/api/recognize',{method:'POST',body:f})};
+ rec.start();st.innerHTML='<span class="rec">🎧 در حال گوش دادن… (۱۰ ثانیه)</span>';
+ setTimeout(()=>rec.stop(),10000)}catch(e){st.textContent='دسترسی میکروفون داده نشد'}};
+</script></body></html>

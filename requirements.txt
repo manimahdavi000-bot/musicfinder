@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+python-multipart
+shazamio
+yt-dlp
+mutagen
+requests
